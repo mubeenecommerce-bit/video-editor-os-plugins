@@ -1,0 +1,13 @@
+{
+  "name": "video-editor-studio",
+  "displayName": "Video Editor Studio",
+  "version": "2.2.0",
+  "logo": "assets/logo.svg",
+  "description": "Zero-Drift Visual-First AI Video Editor Studio v2.2 for 10 Slow English + 7 Faceless (+ Custom) Channels: ID-Lock + Semantic Auto-Heal Sync, 15-Clip 3-Frame Batch Contact Sheets, pHash Duplicate & Flow 3.1 Glitch Quarantine, Setpts/Ken Burns Anti-Freeze, -14 LUFS Mastering, Crash-Proof Chunk Resume, Font-Locked Hybrid Motion Graphics, Compulsory Asset Gates, Zero-Token Delta Skill Memory & Proof-Based Mastery Promotion (Level 0->3).",
+  "suggestedPrompts": [
+    "Open Video Editor Studio GUI to edit my Slow English or Faceless videos.",
+    "Run v2.2 Intake Gate & build 15-clip batch contact sheets + Pre-Flight Human Mistake Report before rendering.",
+    "Use video-editor-os skill (v2.2 Sequential, Zero /swarm): Run Agents 01 to 05 on active_job.json with Visual-First Sync, -14 LUFS master, XML export, and Proof-Log Mastery check.",
+    "VERIFY VIDEO: Run independent zero-trust sync audit on my rendered MP4 and update channel Proof Scorecard."
+  ]
+}

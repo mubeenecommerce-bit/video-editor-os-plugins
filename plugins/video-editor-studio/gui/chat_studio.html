@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Video Editor Studio v2.0 — Zero-Drift</title>
+  <style>
+    :root { --bg:#f5f7fb; --card:#fff; --border:#d8e1ed; --text:#0f172a; --muted:#526075; --primary:#2563eb; --ok:#059669; --ok-soft:#ecfdf5; --warn:#b45309; --err:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; padding:10px; background:var(--bg); color:var(--text); font-family:"Segoe UI",system-ui,sans-serif; font-size:12.5px; }
+    .top { background:linear-gradient(135deg,#0f172a,#1e3a8a); color:#fff; border-radius:11px; padding:10px 14px; display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px; }
+    .top h1 { margin:0; font-size:14.5px; }
+    .top small { color:#cbd5e1; font-size:11px; }
+    .pill { display:inline-flex; align-items:center; gap:4px; padding:3px 9px; border-radius:999px; font-size:11px; font-weight:600; background:#e2e8f0; color:#0f172a; }
+    .pill.ok { background:#dcfce7; color:#166534; }
+    .pill.info { background:#dbeafe; color:#1d4ed8; }
+    .pill.warn { background:#fef3c7; color:#92400e; }
+    .pill.err { background:#fee2e2; color:#991b1b; }
+
+    /* Connected Green Flow Chain */
+    .flow-chain { display:flex; align-items:center; justify-content:space-between; background:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 10px; margin-bottom:8px; gap:4px; overflow-x:auto; }
+    .flow-step { display:flex; align-items:center; gap:6px; cursor:pointer; white-space:nowrap; padding:3px 6px; border-radius:7px; }
+    .flow-step:hover { background:#f1f5f9; }
+    .flow-dot { width:22px; height:22px; border-radius:50%; background:#cbd5e1; color:#0f172a; font-weight:700; font-size:11px; display:flex; align-items:center; justify-content:center; }
+    .flow-lbl { font-size:11px; font-weight:700; color:var(--muted); }
+    .flow-line { flex:1; min-width:14px; height:3px; background:#e2e8f0; border-radius:2px; }
+    .flow-step.done .flow-dot { background:var(--ok); color:#fff; }
+    .flow-step.done .flow-lbl { color:var(--ok); }
+    .flow-step.active .flow-dot { background:var(--primary); color:#fff; }
+    .flow-step.active .flow-lbl { color:var(--primary); }
+    .flow-line.done { background:var(--ok); }
+
+    .tabs { display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px; }
+    .tbtn { border:1px solid var(--border); background:#fff; color:var(--muted); padding:6px 10px; border-radius:8px; font-weight:600; font-size:11.5px; cursor:pointer; }
+    .tbtn.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .panel { display:none; } .panel.active { display:block; }
+    .card { background:#fff; border:1px solid var(--border); border-radius:10px; padding:11px 13px; margin-bottom:9px; }
+    .ctitle { font-weight:700; font-size:13px; margin-bottom:6px; display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; }
+    .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:8px; }
+    input, select, textarea { width:100%; border:1px solid var(--border); border-radius:7px; padding:7px 9px; font:inherit; background:#fff; color:var(--text); }
+    label { display:block; font-size:11px; font-weight:600; color:#334155; margin:6px 0 2px; }
+    .btn { border:1px solid var(--border); background:#fff; color:var(--text); padding:6px 10px; border-radius:7px; font-weight:600; font-size:11.5px; cursor:pointer; }
+    .btn:hover { background:#f1f5f9; }
+    .btn-p { background:var(--primary); color:#fff; border-color:var(--primary); }
+    .btn-t { background:var(--ok); color:#fff; border-color:var(--ok); }
+    .btn-s { background:#eff6ff; color:var(--primary); border-color:#bfdbfe; }
+    .qbtn { border:1px solid #93c5fd; background:#eff6ff; color:#1d4ed8; border-radius:999px; padding:2px 8px; font-size:11px; font-weight:700; cursor:pointer; }
+    .rec-box { border:1.5px solid #86efac; background:var(--ok-soft); border-radius:9px; padding:9px 11px; margin-bottom:8px; }
+    .comp-item, .qitem, .iss-item { border:1px solid var(--border); border-radius:8px; padding:8px 10px; margin-bottom:6px; background:#fbfdff; }
+    .iss-item { border-color:#fecaca; background:#fff8f8; }
+    .fs-item { display:flex; justify-content:space-between; align-items:center; padding:5px 8px; border:1px solid var(--border); border-radius:6px; margin-bottom:4px; cursor:pointer; background:#fff; }
+    .fs-item:hover { background:#eff6ff; }
+    .mono { font-family:Consolas,monospace; font-size:11px; background:#0f172a; color:#e2e8f0; padding:8px 10px; border-radius:8px; white-space:pre-wrap; max-height:200px; overflow-y:auto; }
+    .toast { position:fixed; right:12px; bottom:12px; background:#0f172a; color:#fff; padding:7px 12px; border-radius:8px; font-weight:600; display:none; z-index:99; }
+    .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.45); display:none; align-items:center; justify-content:center; padding:12px; z-index:120; }
+    .modal-bg.open { display:flex; }
+    .modal { background:#fff; border-radius:12px; max-width:500px; width:100%; padding:14px; border:1px solid var(--border); }
+    .badge-cnt { background:#dc2626; color:#fff; font-size:10px; padding:1px 6px; border-radius:999px; margin-left:3px; }
+    .prog-wrap { background:#fff; border:1px solid var(--border); border-radius:10px; padding:9px 12px; margin-bottom:8px; }
+    .prog-track { width:100%; height:10px; background:#e2e8f0; border-radius:999px; overflow:hidden; margin:6px 0; }
+    .prog-fill { height:100%; background:linear-gradient(90deg,#2563eb,#059669); width:0%; transition:width 0.3s ease; }
+  </style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <h1>🎬 Video Editor Studio v2.0</h1>
+    <small>Zero-Drift Whisper Sync • SHA-256 Per-Channel style.md • Storyboard Gate • XML Export • Independent VERIFY VIDEO</small>
+  </div>
+  <div class="row">
+    <span id="connPill" class="pill warn">⏳ Connecting...</span>
+    <span id="todayTopPill" class="pill ok" style="cursor:pointer;" onclick="tab('t6')">Today: 0 Done</span>
+  </div>
+</div>
+
+<!-- CONNECTED GREEN STEP CHAIN -->
+<div class="flow-chain" id="flowChain">
+  <div class="flow-step active" id="fs1" onclick="tab('t1')"><span class="flow-dot">1</span><span class="flow-lbl">Queue &amp; Folders</span></div>
+  <div class="flow-line" id="fl1"></div>
+  <div class="flow-step" id="fs2" onclick="tab('t2')"><span class="flow-dot">2</span><span class="flow-lbl">Competitors &amp; Ref</span></div>
+  <div class="flow-line" id="fl2"></div>
+  <div class="flow-step" id="fs3" onclick="tab('t3')"><span class="flow-dot">3</span><span class="flow-lbl">Music &amp; Folders</span></div>
+  <div class="flow-line" id="fl3"></div>
+  <div class="flow-step" id="fs4" onclick="tab('t5')"><span class="flow-dot">4</span><span class="flow-lbl">Lock &amp; Start Chat</span></div>
+  <div class="flow-line" id="fl4"></div>
+  <div class="flow-step" id="fs5" onclick="tab('t6')"><span class="flow-dot">5</span><span class="flow-lbl">Today Done</span></div>
+</div>
+
+<!-- LIVE BACKGROUND PROGRESS BAR -->
+<div id="liveProgressBox" class="prog-wrap" style="display:none;">
+  <div class="row" style="justify-content:space-between;">
+    <span id="progTitle" style="font-weight:700; font-size:12px;">⏳ Ready</span>
+    <div class="row">
+      <span id="progPct" class="pill info">0%</span>
+      <button class="btn" style="padding:3px 8px;" onclick="refreshState()">🔄 Sync</button>
+      <button class="btn btn-t" style="padding:3px 8px;" onclick="tab('t6')">🏆 Results</button>
+    </div>
+  </div>
+  <div class="prog-track"><div id="progFill" class="prog-fill"></div></div>
+  <div id="progMsg" style="font-size:11px; color:var(--muted);"></div>
+  <div id="progItems" class="row" style="margin-top:5px;"></div>
+</div>
+
+<div class="tabs">
+  <button class="tbtn active" data-t="t1" onclick="tab('t1')">1. Clips &amp; Queue</button>
+  <button class="tbtn" data-t="t2" onclick="tab('t2')">2. Competitors &amp; Ref</button>
+  <button class="tbtn" data-t="t3" onclick="tab('t3')">3. Music &amp; Output</button>
+  <button class="tbtn" data-t="t4" onclick="tab('t4')">4. PC Browser</button>
+  <button class="tbtn" data-t="t5" onclick="tab('t5')">5. Lock &amp; Start Chat</button>
+  <button class="tbtn" data-t="t6" onclick="tab('t6')">6. Done &amp; Issues <span id="issBadge" class="badge-cnt" style="display:none;">0</span></button>
+  <button class="tbtn" data-t="t7" onclick="tab('t7')">❓ Guide</button>
+</div>
+
+<!-- TAB 1: CLIPS & QUEUE -->
+<div id="t1" class="panel active">
+  <div class="card">
+    <div class="ctitle">
+      <span>➕ Phase 1: Channel aur Worker Clips Folders Add Karein</span>
+      <div class="row">
+        <button class="qbtn" onclick="showHelp(1)">[?] Madad</button>
+        <button class="btn btn-s" onclick="addQueueItem()">➕ Add Video to Queue</button>
+      </div>
+    </div>
+    <div class="grid2">
+      <div>
+        <label>Niche Mode</label>
+        <select id="nicheSel" onchange="renderChannelSelect()">
+          <option value="slow_english">Slow English (10 Channels — Clips Have Audio)</option>
+          <option value="faceless">Faceless (7 Channels — Clips + VO Audio)</option>
+        </select>
+      </div>
+      <div>
+        <label>Channel</label>
+        <select id="chSel" onchange="onChannelChanged()"></select>
+      </div>
+    </div>
+    <label>Video Title / Episode Name (Khud read karke auto-suggest bhi karega)</label>
+    <div class="row">
+      <input id="vidTitle" style="flex:1;" placeholder="Khali chhor dein ya ✨ Auto-Name dabayein..." />
+      <button class="btn btn-s" onclick="runAutoSuggest(true)">✨ Auto-Name</button>
+    </div>
+    <div id="titleChipsBox" class="row" style="margin-top:4px;"></div>
+    <label>Worker Clips Folder * (Har video ke liye clips folder zaroori hai)</label>
+    <div class="row">
+      <input id="clipsDir" style="flex:1;" placeholder="e.g., D:\Clips\Robert_Day1" oninput="updateFlowChain()" />
+      <button class="btn btn-s" onclick="pickFolderTo('clipsDir')">🗂️ Browse</button>
+      <button class="btn" onclick="openFolderDirect('clipsDir')">📂 Explorer</button>
+    </div>
+    <label>Voiceover / Narration File (Faceless ke liye zaroori; koi bhi file choose karein)</label>
+    <div class="row">
+      <input id="voAudio" style="flex:1;" placeholder="(Optional for Slow English; Required for Faceless)" />
+      <button class="btn btn-s" onclick="pickFileTo('voAudio')">📄 Browse Any File</button>
+      <button class="btn" onclick="openFileDirect('voAudio')">▶ Open / Play</button>
+    </div>
+    <div class="grid2" style="margin-top:6px;">
+      <div>
+        <label>Motion FPS</label>
+        <select id="fpsSel"><option value="60" selected>60 FPS (Smooth Motion)</option><option value="30">30 FPS (Fast)</option></select>
+      </div>
+      <div>
+        <label>Resolution</label>
+        <select id="resSel"><option value="1080p" selected>1080p (Full HD)</option><option value="4K">4K (2160p)</option></select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:8px; justify-content:space-between; gap:8px;">
+      <div class="row" style="gap:10px;">
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0;"><input type="checkbox" id="capCheck" style="width:auto;" /> Burn Captions (.srt)</label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0;"><input type="checkbox" id="mgCheck" style="width:auto;" checked /> ✨ Motion Graphics</label>
+        <label style="display:inline-flex; align-items:center; gap:5px; margin:0;"><input type="checkbox" id="mgSampleCheck" style="width:auto;" /> 30s Sample First</label>
+      </div>
+      <div class="row">
+        <button class="btn" onclick="openNewChannelModal()">➕ New Channel</button>
+        <button class="btn" onclick="bulkAddFolders()">📁+ Smart Multi-Folder Add</button>
+        <button class="btn btn-t" onclick="markStepAndNext(1,'t2')">Next: Competitors &amp; Ref →</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle"><span>📋 Active Queue (<span id="qCount">0</span> Video(s))</span></div>
+    <div id="queueList"></div>
+  </div>
+</div>
+
+<!-- TAB 2: COMPETITORS & OPTIONAL REFERENCE -->
+<div id="t2" class="panel">
+  <div class="card">
+    <div class="ctitle">
+      <span>📈 Phase 2: Competitor References (Top 2 Recommended + Custom Add)</span>
+      <button class="qbtn" onclick="showHelp(2)">[?] Madad</button>
+    </div>
+    <div id="top2Box" class="rec-box"></div>
+    <label>Active Competitor YouTube Links (Har line ek link — optional; jitne chahein add karein)</label>
+    <div class="row" style="margin-bottom:5px;">
+      <input id="newCompUrl" style="flex:1;" placeholder="Naya YouTube link paste karein (e.g. https://www.youtube.com/@Channel/videos)" />
+      <button class="btn btn-s" onclick="addCustomCompLink()">➕ Add Link</button>
+    </div>
+    <textarea id="compUrls" rows="3" oninput="updateFlowChain()"></textarea>
+
+    <label>Local Desktop Reference Video(s) (Optional — bina reference video ke bhi chalega!)</label>
+    <div class="row">
+      <input id="refVideo" style="flex:1;" placeholder="(Optional) Koi bhi reference video pick karein" oninput="updateFlowChain()" />
+      <button class="btn btn-s" onclick="pickFileTo('refVideo')">📄 Pick Any File</button>
+      <button class="btn" onclick="addRefToList()">➕ Add Ref</button>
+      <button class="btn" onclick="openFileDirect('refVideo')">▶ Watch</button>
+    </div>
+    <div id="refListBox" style="margin-top:6px;"></div>
+
+    <div class="row" style="margin-top:8px; justify-content:space-between;">
+      <div class="row">
+        <button class="btn btn-p" onclick="runRefAnalyze()">📊 Visual Analyze (2 YT + Ref + Gemini)</button>
+        <button class="btn" onclick="saveChannelRefs()">💾 Save Channel Links</button>
+      </div>
+      <button class="btn btn-t" onclick="markStepAndNext(2,'t3')">Next: Music &amp; Output →</button>
+    </div>
+    <pre id="refOut" class="mono" style="margin-top:8px;">Method 1 (yt-dlp 2 YT Videos + 12-Frame Sheets) &amp; Method 2 (Gemini 30s Guide) — sab mode ready hain.</pre>
+
+    <details style="margin-top:8px;">
+      <summary style="cursor:pointer; font-weight:700;">📚 Full Pool Reference Directory (Click to browse &amp; add)</summary>
+      <div id="allCompList" style="margin-top:6px;"></div>
+    </details>
+  </div>
+</div>
+
+<!-- TAB 3: MUSIC & OUTPUT FOLDERS -->
+<div id="t3" class="panel">
+  <div class="card">
+    <div class="ctitle">
+      <span>🎵 Phase 3: Music, Built-In SFX &amp; Explicit Export Folder</span>
+      <button class="qbtn" onclick="showHelp(3)">[?] Madad</button>
+    </div>
+    <label>Slow English Music Folder</label>
+    <div class="row">
+      <input id="seMusicDir" style="flex:1;" />
+      <button class="btn btn-s" onclick="pickFolderTo('seMusicDir')">Browse</button>
+      <button class="btn" onclick="openFolderDirect('seMusicDir')">📂 Explorer</button>
+    </div>
+    <label>Faceless Music Folder</label>
+    <div class="row">
+      <input id="flMusicDir" style="flex:1;" />
+      <button class="btn btn-s" onclick="pickFolderTo('flMusicDir')">Browse</button>
+      <button class="btn" onclick="openFolderDirect('flMusicDir')">📂 Explorer</button>
+    </div>
+    <label>SFX Folder (6 clean procedural WAV SFX auto-created)</label>
+    <div class="row">
+      <input id="sfxDir" style="flex:1;" />
+      <button class="btn" onclick="openFolderDirect('sfxDir')">📂 Explorer</button>
+    </div>
+    <label>Final Export Folder (Zero-Overwrite Edit-01..N)</label>
+    <div class="row">
+      <input id="exportDir" style="flex:1;" />
+      <button class="btn btn-s" onclick="pickFolderTo('exportDir')">Browse</button>
+      <button class="btn" onclick="openFolderDirect('exportDir')">📂 Explorer</button>
+    </div>
+    <div class="row" style="margin-top:8px; justify-content:space-between;">
+      <div class="row">
+        <button class="btn" onclick="saveSettings()">💾 Save Folders</button>
+        <button class="btn btn-p" onclick="scanMusic()">🔊 Scan Music + Pending Moods</button>
+      </div>
+      <button class="btn btn-t" onclick="markStepAndNext(3,'t5')">Next: Lock &amp; Start Chat →</button>
+    </div>
+    <pre id="musicOut" class="mono" style="margin-top:8px;">Click Scan Music to inspect tracks &amp; pending BGM moods.</pre>
+  </div>
+</div>
+
+<!-- TAB 4: PC BROWSER -->
+<div id="t4" class="panel">
+  <div class="card">
+    <div class="ctitle">
+      <span>💻 PC Drives, Folders &amp; Open Any File Directly on Windows</span>
+      <div class="row">
+        <button class="qbtn" onclick="showHelp(4)">[?] Madad</button>
+        <button class="btn" onclick="browseFs('')">💻 Drives</button>
+      </div>
+    </div>
+    <div class="row" style="margin-bottom:6px;">
+      <span id="fsPath" class="pill info">This PC</span>
+      <button class="btn" onclick="browseFs(fsParent)">⬆️ Up</button>
+      <button class="btn btn-s" onclick="callTool('open_pc_folder', {path: fsCur})">📂 Open in Explorer</button>
+    </div>
+    <div id="fsQuick" class="row" style="margin-bottom:6px;"></div>
+    <div id="fsList" style="max-height:290px; overflow-y:auto;"></div>
+  </div>
+</div>
+
+<!-- TAB 5: LOCK & START CHAT -->
+<div id="t5" class="panel">
+  <div class="card">
+    <div class="ctitle">
+      <span>🚀 Phase 4: Job Lock Karein &amp; Antigravity Chat Mein Editing Start Karein</span>
+      <button class="qbtn" onclick="showHelp(5)">[?] Madad</button>
+    </div>
+    <p style="margin:4px 0 8px; color:var(--muted);">
+      GUI aap ke saare instructions lock karta hai (`workspace/active_job.json`), aur **Hydrogen Medium Sequential Orchestrator** (`NO /swarm` token waste) 1 se 7+ videos cleanly edit karta hai — saath upar live Progress Bar bhi chalti rehti hai!
+    </p>
+    <div id="launchSummary" class="rec-box"></div>
+    <div class="row" style="gap:7px;">
+      <button class="btn btn-t" onclick="lockAndLaunch('current')">⚡ Lock &amp; Start in This Chat</button>
+      <button class="btn btn-p" onclick="lockAndLaunch('new')">✨ Lock &amp; Start in Fresh New Chat</button>
+      <button class="btn" onclick="copyCmdOnly()">📋 Copy Command</button>
+      <button class="btn" onclick="renderDirectNow()">🎬 Local Direct Render</button>
+    </div>
+    <pre id="execOut" class="mono" style="margin-top:8px;">Lock &amp; Start dabate hi complete prompt aur workspace path chat mein chal padega.</pre>
+  </div>
+</div>
+
+<!-- TAB 6: TODAY'S COMPLETED & ISSUES -->
+<div id="t6" class="panel">
+  <div class="card">
+    <div class="ctitle">
+      <span>🏆 Today's Completed Videos Dashboard</span>
+      <div class="row">
+        <button class="qbtn" onclick="showHelp(6)">[?] Madad</button>
+        <button class="btn" onclick="refreshState()">🔄 Refresh</button>
+      </div>
+    </div>
+    <div id="todayStatsBar" class="rec-box"></div>
+    <div id="completedList"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">
+      <span>🛠️ Issue Guider &amp; 1-Click Auto-Resolver</span>
+      <button class="btn" onclick="runDiagnose()">🔎 Re-Check Issues</button>
+    </div>
+    <div id="issuesBox"></div>
+  </div>
+</div>
+
+<!-- TAB 7: COMPLETE ROMAN URDU ONBOARDING GUIDE -->
+<div id="t7" class="panel">
+  <div class="card">
+    <div class="ctitle"><span>📘 Naye User Ke Liye Complete Step-by-Step Guide (Roman Urdu)</span></div>
+    <div class="comp-item">
+      <b>Step 1 — Clips &amp; Queue (`Tab 1`):</b> Niche (`Slow English` ya `Faceless`) aur Channel chunein. Worker Clips Folder select karein (Faceless ho to Voiceover audio bhi select karein). Agar 3–5 videos ek saath edit karni hon to <b>Add Video to Queue</b> ya <b>Bulk Add Folders</b> use karein.
+    </div>
+    <div class="comp-item">
+      <b>Step 2 — Competitors &amp; Reference (`Tab 2`):</b> System khud aap ke channel ke <b>Best 2 Recommended</b> competitors dikhata hai. Chahein to custom YouTube links ya local reference `.mp4` add karein — aur agar kuch na bhi ho tab bhi Studio bina error chalta hai.
+    </div>
+    <div class="comp-item">
+      <b>Step 3 — Music &amp; Output (`Tab 3`):</b> Jab aap ke paas safe BGM tracks download ho jayein to unhein `Music_Slow_English` ya `Music_Faceless` folder mein rakh kar <b>Scan Music</b> dabayein. Dialogue/narration par koi distortion nahi lagta — sirf BGM `-18 dB`..-22 dB duck hoti hai. Built-in 6 SFX pehle se ready hain!
+    </div>
+    <div class="comp-item">
+      <b>Step 4 — Lock &amp; Start in Chat (`Tab 5`) → Chat Mein Kya Hota Hai?</b><br/>
+      Jaise hi aap <b>⚡ Lock &amp; Start in This Chat</b> (ya Fresh Chat) dabate hain:<br/>
+      • GUI saare paths `workspace/active_job.json` mein lock karke Chat ko structured command bhejta hai.<br/>
+      • Chat mein <b>4 Agents</b> kaam karte hain: (1) Style Profile nikalna, (2) Clips Contact Sheet + 60fps `edit_recipe.json`, (3) Music ducking + SFX, (4) FFmpeg 1080p/4K render + black/freeze/loudness QC.<br/>
+      • Har complete video khud <b>Today's Completed Dashboard (`Tab 6`)</b> mein save ho jati hai!
+    </div>
+    <div class="comp-item">
+      <b>Step 5 — Kisi Naye Laptop Par Kaise Chalayein?</b><br/>
+      Poora `video-editor-studio` folder copy karein aur `INSTALL_SYSTEM.bat` par double-click karein — Python packages, FFmpeg, SFX, aur Antigravity plugin khud install ho jayenge!
+    </div>
+  </div>
+</div>
+
+<!-- [?] QUICK GUIDE MODAL -->
+<div id="helpModal" class="modal-bg">
+  <div class="modal">
+    <div class="ctitle">
+      <span id="helpTitle">❓ Roman Urdu Quick Guide</span>
+      <button class="btn" onclick="closeHelp()">✕</button>
+    </div>
+    <div id="helpBody" style="line-height:1.55;"></div>
+    <div class="row" style="margin-top:10px; justify-content:flex-end;">
+      <button class="btn btn-p" onclick="closeHelp()">Samajh Aa Gaya ✓</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+  const pending = new Map();
+  let rpcId = 1;
+  let state = { channels: [], config: {}, active_job: null, issues: [], completed_summary: {} };
+  let queue = [];
+  let customRefVideos = [];
+  let visitedTabs = new Set(["t1"]);
+  let launchedToChat = false;
+  let fsCur = "", fsParent = "";
+
+  const HELP_TEXTS = {
+    1: "<b>Phase 1 (Clips &amp; Queue):</b><br/>1. Apna Channel chunein aur Worker Clips Folder select karein.<br/>2. Faceless video ho to Voiceover audio file (.mp3/.wav) bhi lagayein.<br/>3. Multiple videos ek sath lagane ke liye <b>Add Video to Queue</b> ya <b>Bulk Add</b> dabayein, phir <b>Next</b> karein.",
+    2: "<b>Phase 2 (Competitors &amp; Reference):</b><br/>• Hara box aap ke channel ke <b>Top 2 Best Competitors</b> dikhata hai.<br/>• Aap <b>➕ Add Link</b> ya <b>➕ Add Ref</b> se jitne chahein references add kar sakte hain.<br/>• Agar aap ke paas local reference video na ho tab bhi aage barh sakte hain!",
+    3: "<b>Phase 3 (Music &amp; Output):</b><br/>• Slow English aur Faceless ke alag music folders aur Export folder yahan set hota hai.<br/>• Built-in 6 clean SFX pehle se ready hain; music aate hi <b>Scan Music</b> dabayein.",
+    4: "<b>PC Browser (Direct Windows Access):</b><br/>• Kisi bhi Drive ya Folder par click karein, ya file par click karke seedha Windows mein open/edit karein.",
+    5: "<b>Phase 4 (Lock &amp; Start Chat):</b><br/>• <b>Lock &amp; Start in This Chat</b> (ya Fresh Chat) dabate hi saari settings lock hokar Antigravity Chat ko chali jati hain aur 4-Agent editing start ho jati hai!",
+    6: "<b>Phase 5 (Today Done &amp; Issues):</b><br/>• Chat mein jo videos complete hon woh yahan show hoti hain — har ek ke saath <b>Open Folder</b> aur <b>Play MP4</b> button hai.<br/>• Neeche Issues box mein kisi bhi error ka 1-Click Auto-Fix milta hai."
+  };
+
+  function showHelp(n) {
+    document.getElementById("helpTitle").textContent = `❓ Phase ${n} — Aasan Roman Urdu Guide`;
+    document.getElementById("helpBody").innerHTML = HELP_TEXTS[n] || "";
+    document.getElementById("helpModal").classList.add("open");
+  }
+  function closeHelp() { document.getElementById("helpModal").classList.remove("open"); }
+
+  function post(m) { window.parent.postMessage(m, "*"); }
+  function rpc(method, params) {
+    const id = rpcId++;
+    return new Promise((resolve, reject) => {
+      pending.set(id, { resolve, reject });
+      post({ jsonrpc: "2.0", id, method, params: params || {} });
+    });
+  }
+  function notify(method, params) { post({ jsonrpc: "2.0", method, params: params || {} }); }
+  window.addEventListener("message", (ev) => {
+    const m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.method) { post({ jsonrpc: "2.0", id: m.id, result: {} }); return; }
+    if (m.id !== undefined && pending.has(m.id)) {
+      const p = pending.get(m.id); pending.delete(m.id);
+      m.error ? p.reject(new Error(m.error.message)) : p.resolve(m.result);
+    }
+  });
+  async function callTool(name, args) {
+    const res = await rpc("tools/call", { name, arguments: args || {} });
+    if (res && res.isError) {
+      const msg = (res.content || []).map(x => x.text || "").join(" ").trim() || `Tool ${name} error`;
+      throw new Error(msg);
+    }
+    return res?.structuredContent || res || {};
+  }
+  function toast(msg) {
+    const el = document.getElementById("toast"); el.textContent = msg; el.style.display = "block";
+    clearTimeout(window._tt); window._tt = setTimeout(() => el.style.display = "none", 2600);
+  }
+
+  function tab(id) {
+    visitedTabs.add(id);
+    document.querySelectorAll(".tbtn").forEach(b => b.classList.toggle("active", b.dataset.t === id));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === id));
+    if (id === "t4" && !fsCur) browseFs("");
+    if (id === "t5") renderLaunchSummary();
+    updateFlowChain();
+  }
+  function markStepAndNext(stepNo, nextTab) {
+    if (stepNo === 1 && !queue.length && !document.getElementById("clipsDir").value.trim()) {
+      toast("Pehle Phase 1 mein kam az kam 1 Clips Folder select karein!");
+      document.getElementById("clipsDir").focus();
+      return;
+    }
+    visitedTabs.add(`done_${stepNo}`);
+    tab(nextTab);
+  }
+
+  function updateFlowChain() {
+    const s1Done = queue.length > 0 || document.getElementById("clipsDir").value.trim().length > 0;
+    const s2Done = visitedTabs.has("t2") || visitedTabs.has("done_2");
+    const s3Done = visitedTabs.has("t3") || visitedTabs.has("done_3");
+    const s4Done = launchedToChat;
+    const s5Done = (state.completed_summary?.today_count || 0) > 0;
+    const states = [s1Done, s2Done, s3Done, s4Done, s5Done];
+    states.forEach((ok, idx) => {
+      const stepEl = document.getElementById(`fs${idx + 1}`);
+      stepEl.classList.toggle("done", ok);
+      stepEl.querySelector(".flow-dot").textContent = ok ? "✓" : String(idx + 1);
+      if (idx > 0) {
+        document.getElementById(`fl${idx}`).classList.toggle("done", states[idx - 1]);
+      }
+    });
+  }
+
+  function renderChannelSelect() {
+    const niche = document.getElementById("nicheSel").value;
+    const sel = document.getElementById("chSel");
+    const list = (state.channels || []).filter(c => c.niche === niche);
+    sel.innerHTML = list.map(c => `<option value="${c.key}">${c.name}</option>`).join("");
+    onChannelChanged();
+  }
+
+  function onChannelChanged() {
+    const ch = (state.channels || []).find(c => c.key === document.getElementById("chSel").value);
+    if (!ch) return;
+    const top2 = ch.top_2_recommended || (ch.competitors || []).slice(0, 2);
+    const saved = ch.saved_custom_urls || [];
+    const activeUrls = saved.length ? saved : top2.map(x => x.url);
+    document.getElementById("compUrls").value = activeUrls.join("\n");
+    customRefVideos = [...(ch.saved_reference_videos || [])];
+    renderRefVideos();
+
+    document.getElementById("top2Box").innerHTML = `
+      <b>⭐ Best 2 Recommended Reference Channels for ${ch.name}:</b>
+      <div style="margin-top:4px;">
+        ${top2.map((c, idx) => `<div>${idx + 1}. <b>${c.name}</b> — <span style="color:var(--muted);">${c.style}</span> (<a href="${c.url}" target="_blank">${c.url}</a>)</div>`).join("")}
+      </div>
+    `;
+    const allPool = ch.all_competitors || ch.competitors || [];
+    document.getElementById("allCompList").innerHTML = allPool.map(c => `
+      <div class="comp-item row" style="justify-content:space-between;">
+        <div><b>${c.name}</b> — <small>${c.style}</small><br/><small>${c.url}</small></div>
+        <button class="btn btn-s" onclick="appendCompUrl('${c.url}')">➕ Add</button>
+      </div>
+    `).join("");
+  }
+
+  function appendCompUrl(url) {
+    const ta = document.getElementById("compUrls");
+    const lines = ta.value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    if (!lines.includes(url)) lines.push(url);
+    ta.value = lines.join("\n");
+    toast("Added reference link!");
+  }
+  function addCustomCompLink() {
+    const inp = document.getElementById("newCompUrl");
+    const u = inp.value.trim();
+    if (!u) return;
+    appendCompUrl(u);
+    inp.value = "";
+  }
+  function addRefToList() {
+    const p = document.getElementById("refVideo").value.trim();
+    if (!p) { toast("Pehle reference file pick karein!"); return; }
+    if (!customRefVideos.includes(p)) customRefVideos.push(p);
+    renderRefVideos();
+  }
+  function renderRefVideos() {
+    const box = document.getElementById("refListBox");
+    box.innerHTML = customRefVideos.map((p, i) => `
+      <div class="qitem row" style="justify-content:space-between;">
+        <small><code>${p}</code></small>
+        <div class="row">
+          <button class="btn" onclick="callTool('open_pc_file',{path:'${p.replace(/\\/g,'\\\\')}'})">▶ Watch</button>
+          <button class="btn" onclick="customRefVideos.splice(${i},1);renderRefVideos();">✕</button>
+        </div>
+      </div>
+    `).join("");
+  }
+  async function saveChannelRefs() {
+    const chKey = document.getElementById("chSel").value;
+    const urls = document.getElementById("compUrls").value.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const refCur = document.getElementById("refVideo").value.trim();
+    const refs = refCur && !customRefVideos.includes(refCur) ? [...customRefVideos, refCur] : customRefVideos;
+    await callTool("save_channel_refs", { channel_key: chKey, custom_urls: urls, reference_videos: refs });
+    toast("Channel competitor links & refs saved!");
+  }
+
+  function buildCurrentDraftItem() {
+    const chKey = document.getElementById("chSel").value;
+    const ch = (state.channels || []).find(c => c.key === chKey) || {};
+    return {
+      channel_key: chKey,
+      channel_name: ch.name || chKey,
+      niche: ch.niche || document.getElementById("nicheSel").value,
+      video_title: document.getElementById("vidTitle").value || "Video_Edit",
+      clips_dir: document.getElementById("clipsDir").value.trim(),
+      vo_audio_path: document.getElementById("voAudio").value.trim(),
+      reference_video_path: document.getElementById("refVideo").value.trim() || (customRefVideos[0] || ""),
+      competitor_urls: document.getElementById("compUrls").value,
+      enable_captions: document.getElementById("capCheck").checked,
+      enable_motion_graphics: document.getElementById("mgCheck")?.checked ?? true,
+      motion_30s_sample_only: document.getElementById("mgSampleCheck")?.checked ?? false,
+      fps: Number(document.getElementById("fpsSel").value || 60),
+      resolution: document.getElementById("resSel").value || "1080p",
+    };
+  }
+  function addQueueItem() {
+    const it = buildCurrentDraftItem();
+    if (!it.clips_dir) { toast("Clips folder zaroori hai!"); return; }
+    queue.push(it);
+    renderQueue();
+    updateFlowChain();
+    toast(`Added ${it.channel_name} (${queue.length})`);
+  }
+  async function bulkAddFolders() {
+    const r = await callTool("pick_windows_folder", { title: "Select Parent Folder (Multi-Channel / Multi-Video) or Single Clips Folder" });
+    if (!r.path) return;
+    const defCh = document.getElementById("chSel").value || "robert";
+    const scan = await callTool("scan_multi_video_root", { root_dir: r.path, default_channel_key: defCh });
+    const found = scan.items || [];
+    if (found.length > 0 && (found.length > 1 || confirm(`1 video folder mila: "${found[0].video_title}" (${found[0].channel_name}). Queue mein add karein?`))) {
+      const base = buildCurrentDraftItem();
+      found.forEach(it => queue.push({
+        ...base,
+        channel_key: it.channel_key,
+        channel_name: it.channel_name,
+        niche: it.niche,
+        video_title: it.video_title,
+        clips_dir: it.clips_dir,
+        vo_audio_path: it.vo_audio_path || base.vo_audio_path,
+        reference_video_path: it.reference_video_path || base.reference_video_path,
+        enable_motion_graphics: it.enable_motion_graphics ?? base.enable_motion_graphics,
+        motion_30s_sample_only: base.motion_30s_sample_only,
+        fps: it.fps || base.fps,
+      }));
+      renderQueue();
+      updateFlowChain();
+      toast(`Smart-added ${found.length} video(s) across channels!`);
+      return;
+    }
+    const fs = await callTool("list_pc_folders", { path: r.path, include_files: false });
+    const subs = fs.folders || [];
+    if (subs.length > 0 && confirm(`Is folder ke andar ${subs.length} subfolders hain. Sab ko Queue mein add kar dein?`)) {
+      const base = buildCurrentDraftItem();
+      subs.forEach(sf => queue.push({ ...base, video_title: sf.name, clips_dir: sf.path }));
+      renderQueue();
+      updateFlowChain();
+      toast(`Added ${subs.length} folders to Queue!`);
+    } else {
+      document.getElementById("clipsDir").value = r.path;
+      updateFlowChain();
+    }
+  }
+  function updateQueueChannel(idx, newKey) {
+    const ch = (state.channels || []).find(c => c.key === newKey);
+    if (!ch || !queue[idx]) return;
+    queue[idx].channel_key = ch.key;
+    queue[idx].channel_name = ch.name;
+    queue[idx].niche = ch.niche;
+    renderQueue();
+  }
+  async function openNewChannelModal() {
+    const name = prompt("Naye Custom Channel ka naam (e.g. Mystery Files):");
+    if (!name || !name.trim()) return;
+    const niche = confirm("Kya yeh FACELESS channel hai? (OK = Faceless, Cancel = Slow English)") ? "faceless" : "slow_english";
+    const r = await callTool("add_custom_channel", { name: name.trim(), niche });
+    if (r.state) {
+      state = r.state;
+      document.getElementById("nicheSel").value = niche;
+      renderChannelSelect();
+      if (r.channel && r.channel.key) {
+        document.getElementById("chSel").value = r.channel.key;
+        onChannelChanged();
+      }
+    }
+    toast(`Channel '${name.trim()}' added!`);
+  }
+  function renderQueue() {
+    document.getElementById("qCount").textContent = String(queue.length);
+    const box = document.getElementById("queueList");
+    if (!queue.length) { box.innerHTML = `<span class="pill warn">Queue empty — upar Clips Folder daalein ya 'Smart Multi-Folder Add' se multiple channels/videos ek saath add karein.</span>`; return; }
+    const allCh = state.channels || [];
+    box.innerHTML = queue.map((q, i) => {
+      const opts = allCh.map(c => `<option value="${c.key}" ${c.key === q.channel_key ? "selected" : ""}>${c.name} (${c.niche === "faceless" ? "FL" : "SE"})</option>`).join("");
+      const voBadge = q.vo_audio_path ? `<span class="pill ok">VO ✓</span>` : (q.niche === "faceless" ? `<span class="pill warn">No VO</span>` : `<span class="pill info">Clip Audio</span>`);
+      return `
+      <div class="qitem">
+        <div class="row" style="justify-content:space-between; gap:6px;">
+          <div style="flex:1; min-width:220px;">
+            <b>V${String(i+1).padStart(2,"0")}</b> — <input style="display:inline-block; width:200px; padding:3px 6px;" value="${(q.video_title || "").replace(/"/g,"&quot;")}" onchange="queue[${i}].video_title=this.value" />
+            <select style="display:inline-block; width:200px; padding:3px 6px;" onchange="updateQueueChannel(${i}, this.value)">${opts}</select>
+            ${voBadge}
+          </div>
+          <div class="row" style="gap:6px;">
+            <label style="display:inline-flex; align-items:center; gap:3px; margin:0; font-size:11px;"><input type="checkbox" style="width:auto;" ${q.enable_motion_graphics !== false ? "checked" : ""} onchange="queue[${i}].enable_motion_graphics=this.checked" /> ✨ MG</label>
+            <button class="btn" onclick="callTool('open_pc_folder',{path:'${q.clips_dir.replace(/\\/g,'\\\\')}'})">📂 Folder</button>
+            <button class="btn" onclick="queue.splice(${i},1);renderQueue();updateFlowChain();">✕</button>
+          </div>
+        </div>
+        <small style="color:var(--muted);">${q.resolution} @ ${q.fps}fps · <code>${q.clips_dir}</code>${q.vo_audio_path ? ` · VO: <code>${q.vo_audio_path.split(/[\\/]/).pop()}</code>` : ""}</small>
+      </div>`;
+    }).join("");
+  }
+
+  async function runAutoSuggest(forceOverwrite = false) {
+    const c = document.getElementById("clipsDir").value.trim();
+    const v = document.getElementById("voAudio").value.trim();
+    const rf = document.getElementById("refVideo")?.value.trim() || "";
+    if (!c && !v && !rf) return;
+    try {
+      let r;
+      try {
+        r = await callTool("suggest_video_name", { clips_dir: c, vo_audio_path: v, reference_video_path: rf });
+      } catch (_) {
+        const raw = (c || v || rf).split(/[\\/]/).filter(Boolean).pop() || "Untitled_Edit";
+        const cleaned = raw.replace(/\.[a-z0-9]+$/i, "").replace(/[_\-.]+/g, " ").replace(/\b(sc|clip|vid|video|ep)\s*\d+\b/gi, "").trim();
+        r = { suggested_title: cleaned || "Untitled_Edit", suggestions: cleaned ? [cleaned] : [], detected_channel_key: "" };
+      }
+      const titleEl = document.getElementById("vidTitle");
+      const cur = titleEl.value.trim().toLowerCase();
+      if (forceOverwrite || !cur || cur === "video_01" || cur === "video_edit" || cur === "untitled") {
+        if (r.suggested_title) titleEl.value = r.suggested_title;
+      }
+      if (r.detected_channel_key) {
+        const nicheEl = document.getElementById("nicheSel");
+        if (r.detected_niche && nicheEl.value !== r.detected_niche) {
+          nicheEl.value = r.detected_niche;
+          renderChannelSelect();
+        }
+        document.getElementById("chSel").value = r.detected_channel_key;
+        onChannelChanged();
+      }
+      const chipsBox = document.getElementById("titleChipsBox");
+      if (chipsBox && r.suggestions && r.suggestions.length) {
+        chipsBox.innerHTML = `<small style="color:var(--muted);">Suggested:</small>` + r.suggestions.map(s =>
+          `<button class="qbtn" onclick="document.getElementById('vidTitle').value='${s.replace(/'/g,"\\'")}';toast('Title set!')">${s}</button>`
+        ).join("");
+      }
+      if (forceOverwrite) toast(`✨ Auto-Named: ${r.suggested_title}`);
+    } catch (_) {}
+  }
+
+  async function pickFolderTo(id) {
+    const r = await callTool("pick_windows_folder", { initial_dir: document.getElementById(id).value || "" });
+    if (r.path) {
+      document.getElementById(id).value = r.path;
+      updateFlowChain();
+      if (id === "clipsDir") runAutoSuggest(false);
+    }
+  }
+  async function pickFileTo(id) {
+    const r = await callTool("pick_windows_files", {});
+    if (r.paths && r.paths.length) {
+      document.getElementById(id).value = r.paths[0];
+      updateFlowChain();
+      if (id === "voAudio" || id === "refVideo") runAutoSuggest(false);
+    }
+  }
+  async function openFolderDirect(id) {
+    const p = document.getElementById(id).value;
+    if (p) await callTool("open_pc_folder", { path: p });
+  }
+  async function openFileDirect(id) {
+    const p = document.getElementById(id).value;
+    if (p) await callTool("open_pc_file", { path: p });
+  }
+
+  async function saveSettings() {
+    await callTool("save_editor_settings", {
+      local_output_dir: document.getElementById("exportDir").value,
+      slow_english_music_dir: document.getElementById("seMusicDir").value,
+      faceless_music_dir: document.getElementById("flMusicDir").value,
+      sfx_dir: document.getElementById("sfxDir").value,
+    });
+    toast("Settings saved!");
+  }
+  async function runRefAnalyze() {
+    const outEl = document.getElementById("refOut");
+    outEl.textContent = "⏳ Analyzing 2 YT competitor videos + Local Ref (12-frame contact sheets + Gemini 30s guide)...";
+    const urls = (document.getElementById("compUrls").value || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+    const r = await callTool("analyze_competitor", { channel_key: document.getElementById("chSel").value, video_path: document.getElementById("refVideo").value, competitor_urls: urls });
+    outEl.textContent = JSON.stringify(r, null, 2);
+  }
+  async function scanMusic() {
+    await saveSettings();
+    const r = await callTool("scan_music_library", { niche: document.getElementById("nicheSel").value });
+    document.getElementById("musicOut").textContent = JSON.stringify(r, null, 2);
+    runDiagnose();
+  }
+
+  function renderLaunchSummary() {
+    const items = queue.length ? queue : [buildCurrentDraftItem()];
+    const bad = items.filter(x => !x.clips_dir);
+    document.getElementById("launchSummary").innerHTML = bad.length
+      ? `<span class="pill err">⚠️ Phase 1 mein Worker Clips Folder missing hai! Pehle clips folder select karein.</span>`
+      : `<b>Ready to Lock:</b> ${items.length} Video(s) | Export: <code>${document.getElementById("exportDir").value}</code> | Mode: <b>Hydrogen Medium Sequential (Low-Token, NO /swarm)</b>`;
+  }
+
+  async function lockJob() {
+    const items = queue.length ? queue : [buildCurrentDraftItem()];
+    if (items.some(x => !x.clips_dir)) {
+      toast("⚠️ Clips Folder khali hai! Phase 1 mein valid folder select karein.");
+      tab("t1");
+      return null;
+    }
+    await saveSettings();
+    const r = await callTool("setup_editor_job", {
+      items,
+      use_swarm: false,
+      local_root: document.getElementById("exportDir").value,
+    });
+    if (r.state) state = r.state;
+    renderProgressBar();
+    return r.job;
+  }
+
+  async function copyTextSafe(txt) {
+    if (navigator.clipboard?.writeText) { try { await navigator.clipboard.writeText(txt); return true; } catch (_) {} }
+    const ta = document.createElement("textarea"); ta.value = txt; document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    document.body.removeChild(ta); return ok;
+  }
+
+  async function lockAndLaunch(target) {
+    const job = await lockJob();
+    if (!job) return;
+    document.getElementById("execOut").textContent = job.master_chat_prompt || "";
+    try {
+      const params = { role: "user", content: [{ type: "text", text: job.master_chat_prompt }] };
+      if (target === "new") params._meta = { "com.google.antigravity/message": { target: "new" } };
+      await rpc("ui/message", params);
+      launchedToChat = true;
+      updateFlowChain();
+      toast(target === "new" ? "✨ Fresh New Chat mein launch ho gaya!" : "⚡ Is Chat mein launch ho gaya!");
+    } catch (_) {
+      await copyTextSafe(job.master_chat_prompt || "");
+      toast("📋 Prompt copy ho gaya — Chat mein Ctrl+V karein!");
+    }
+  }
+  async function copyCmdOnly() {
+    const job = await lockJob();
+    if (!job) return;
+    document.getElementById("execOut").textContent = job.master_chat_prompt || "";
+    await copyTextSafe(job.master_chat_prompt || "");
+    toast("📋 Command copy ho gaya!");
+  }
+  async function renderDirectNow() {
+    const job = await lockJob();
+    if (!job) return;
+    document.getElementById("execOut").textContent = "⏳ Rendering MP4 + Post-Render QC...";
+    const r = await callTool("render_active_job", {});
+    document.getElementById("execOut").textContent = JSON.stringify(r, null, 2);
+    await refreshState();
+  }
+
+  function renderDashboardAndIssues() {
+    const sum = state.completed_summary || { today_count: 0, by_channel_today: [], today_items: [], recent_items: [] };
+    document.getElementById("todayTopPill").textContent = `Today: ${sum.today_count || 0} Done`;
+    const chPills = (sum.by_channel_today || []).map(x => `<span class="pill info">${x.channel}: ${x.count}</span>`).join(" ");
+    document.getElementById("todayStatsBar").innerHTML = `<b>📅 Today (${sum.today_date || ""}):</b> <b>${sum.today_count || 0}</b> Video(s) Completed &nbsp; ${chPills}`;
+
+    const list = sum.recent_items || [];
+    document.getElementById("completedList").innerHTML = list.length ? list.map(it => `
+      <div class="qitem row" style="justify-content:space-between;">
+        <div>
+          <b>${it.channel_name}</b> — <code>${it.video_title}</code> <span class="pill ${it.qc_passed ? "ok" : "warn"}">${it.qc_passed ? "QC PASS" : "CHECK"}</span><br/>
+          <small>${it.completed_at} • ${it.resolution} @ ${it.fps}fps • ${it.duration}s</small>
+        </div>
+        <div class="row">
+          <button class="btn btn-s" onclick="callTool('open_pc_folder',{path:'${String(it.output_dir || "").replace(/\\/g,"\\\\")}'})">📂 Open Folder</button>
+          <button class="btn" onclick="callTool('open_pc_file',{path:'${String(it.output_mp4 || "").replace(/\\/g,"\\\\")}'})">▶ Watch Video</button>
+        </div>
+      </div>
+    `).join("") : `<span class="pill warn">Abhi koi render log nahi — Chat ya Direct Render ke baad sab videos yahan dikhengi!</span>`;
+
+    const issues = state.issues || [];
+    const badge = document.getElementById("issBadge");
+    badge.textContent = String(issues.length);
+    badge.style.display = issues.length ? "inline-block" : "none";
+    document.getElementById("issuesBox").innerHTML = issues.length ? issues.map(e => `
+      <div class="iss-item">
+        <div class="row" style="justify-content:space-between;"><strong>⚠️ ${e.title}</strong><small>${e.code}</small></div>
+        <div><b>Wajah:</b> ${e.why}</div>
+        <div><b>Hal:</b> ${e.fix}</div>
+        <div class="row" style="margin-top:6px;">
+          <button class="btn btn-p" onclick="handleIssueFix('${e.id || ""}','${e.code || ""}','${e.action || ""}','${String(e.target_path || "").replace(/\\/g,"\\\\")}')">${e.action_label || "🔧 Auto-Fix"}</button>
+        </div>
+      </div>
+    `).join("") : `<span class="pill ok">✅ Sab clear hai — koi active error nahi!</span>`;
+  }
+
+  async function runDiagnose() {
+    const items = queue.length ? queue : [buildCurrentDraftItem()];
+    const r = await callTool("diagnose_issues", { queue_items: items });
+    state.issues = r.issues || [];
+    renderDashboardAndIssues();
+  }
+
+  async function handleIssueFix(id, code, action, targetPath) {
+    if (action === "pick_clips_folder") { tab("t1"); await pickFolderTo("clipsDir"); return; }
+    if (action === "pick_vo_audio") { tab("t1"); await pickFileTo("voAudio"); return; }
+    const r = await callTool("auto_fix_error", { error_id: id, code, target_path: targetPath });
+    if (r.state) state = r.state;
+    toast(r.fix?.message || "Fixed!");
+    renderDashboardAndIssues();
+  }
+
+  async function browseFs(path) {
+    const r = await callTool("list_pc_folders", { path: path || "", include_files: true });
+    fsCur = r.current_path || ""; fsParent = r.parent_path || "";
+    document.getElementById("fsPath").textContent = fsCur || "This PC";
+    const qp = document.getElementById("fsQuick"); qp.innerHTML = "";
+    (r.quick_places || []).forEach(q => {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = q.name;
+      b.onclick = () => browseFs(q.path); qp.appendChild(b);
+    });
+    const list = document.getElementById("fsList"); list.innerHTML = "";
+    (r.drives || []).forEach(d => {
+      if (fsCur) return;
+      const el = document.createElement("div"); el.className = "fs-item";
+      el.innerHTML = `<span>💽 ${d.name}</span><span>Open →</span>`;
+      el.onclick = () => browseFs(d.path); list.appendChild(el);
+    });
+    (r.folders || []).forEach(f => {
+      const el = document.createElement("div"); el.className = "fs-item";
+      el.innerHTML = `<span>📁 ${f.name}</span><span>Open →</span>`;
+      el.onclick = () => browseFs(f.path); list.appendChild(el);
+    });
+    (r.files || []).forEach(f => {
+      const el = document.createElement("div"); el.className = "fs-item";
+      el.innerHTML = `<span>📄 ${f.name}</span><span>▶ Open in Windows</span>`;
+      el.onclick = () => callTool("open_pc_file", { path: f.path }); list.appendChild(el);
+    });
+  }
+
+  let _prevProgStatus = "";
+  let _pollTimer = null;
+
+  function renderProgressBar() {
+    const prog = state.job_progress || { status: "idle", items: [] };
+    const box = document.getElementById("liveProgressBox");
+    if (!box) return;
+    if (!prog.status || prog.status === "idle") {
+      box.style.display = "none";
+      return;
+    }
+    box.style.display = "block";
+    const pct = Number(prog.percent || 0);
+    document.getElementById("progFill").style.width = `${pct}%`;
+    document.getElementById("progPct").textContent = `${pct}% (${prog.completed_videos || 0}/${prog.total_videos || 0})`;
+    document.getElementById("progPct").className = "pill " + (prog.status === "completed" ? "ok" : "info");
+    document.getElementById("progTitle").textContent =
+      prog.status === "completed"
+        ? `🎉 Complete! ${prog.completed_videos}/${prog.total_videos} Video(s) Ready`
+        : `⏳ ${prog.current_item_id ? prog.current_item_id + " — " : ""}${prog.current_phase || "Processing..."}`;
+    document.getElementById("progMsg").textContent = prog.message || "";
+    document.getElementById("progItems").innerHTML = (prog.items || []).map(it => {
+      const cls = it.status === "done" ? "ok" : (it.status === "error" ? "err" : (it.status === "running" ? "info" : "warn"));
+      const icon = it.status === "done" ? "✓" : (it.status === "error" ? "✕" : (it.status === "running" ? "⏳" : "•"));
+      return `<span class="pill ${cls}">${icon} ${it.item_id}: ${it.percent || 0}%</span>`;
+    }).join(" ");
+
+    if (_prevProgStatus === "running" && prog.status === "completed") {
+      toast("🎉 All Videos Complete! Opening Results Dashboard...");
+      tab("t6");
+    }
+    _prevProgStatus = prog.status;
+    if ((prog.status === "running" || prog.status === "queued") && !_pollTimer) {
+      _pollTimer = setInterval(async () => {
+        try { await refreshState(); } catch (_) {}
+      }, 2500);
+    } else if (prog.status !== "running" && prog.status !== "queued" && _pollTimer) {
+      clearInterval(_pollTimer);
+      _pollTimer = null;
+    }
+  }
+
+  async function refreshState() {
+    state = await callTool("get_studio_state", {});
+    document.getElementById("seMusicDir").value = state.config.slow_english_music_dir || "";
+    document.getElementById("flMusicDir").value = state.config.faceless_music_dir || "";
+    document.getElementById("sfxDir").value = state.config.sfx_dir || "";
+    document.getElementById("exportDir").value = state.config.local_output_dir || "";
+    renderChannelSelect();
+    renderQueue();
+    renderProgressBar();
+    renderDashboardAndIssues();
+    updateFlowChain();
+  }
+
+  async function init() {
+    try {
+      await rpc("ui/initialize", { appInfo: { name: "video-editor-studio", version: "1.0.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" });
+      notify("ui/notifications/initialized", {});
+      new ResizeObserver(() => notify("ui/notifications/size-changed", { width: document.documentElement.scrollWidth, height: Math.min(800, document.documentElement.scrollHeight) })).observe(document.body);
+      await refreshState();
+      document.getElementById("connPill").className = "pill ok";
+      document.getElementById("connPill").textContent = "🟢 Connected";
+    } catch (e) {
+      document.getElementById("connPill").textContent = "🔴 Offline";
+    }
+  }
+  init();
+</script>
+</body>
+</html>

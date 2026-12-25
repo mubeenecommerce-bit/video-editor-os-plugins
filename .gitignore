@@ -1,0 +1,77 @@
+# ==============================================================================
+# STRICT PUBLIC REPO SECURITY & LOCAL-ONLY MEDIA SHIELD (.gitignore)
+# ONLY Video Editor OS "System Brain" files belong here.
+# ==============================================================================
+
+# Secrets, credentials, and private config
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+credentials*.json
+token*.json
+cookies*.json
+client_secret*.json
+*password*
+*secret*
+config/
+sync_config.json
+master_pillar_config.json
+cloud_backup_manifest.json
+
+# Strictly LOCAL-ONLY video/audio exports, libraries & user state
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.avi
+*.m4v
+*.wav
+*.mp3
+*.m4a
+*.flac
+*.ogg
+*.aac
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.zip
+*.xlsx
+*.xls
+*.db
+*.sqlite*
+
+workspace/
+_yt_cache/
+inspections/
+style_profiles/
+transcripts/
+Music_*/
+SFX/
+backups/
+_backup_*/
+Video_Editor_Studio_Exports/
+Video_Editor_Assets/
+active_job.json
+completed_history.json
+editor_config.json
+error_log.json
+render_state.json
+
+# Browser profiles
+User Data/
+chrome_profile/
+browser_profile/
+browser_sandbox/
+
+# Python / OS noise
+__pycache__/
+*.py[cod]
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
